@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 
 import connectDB from '@/lib/mongodb';
 import Product from '@/models/Product';
@@ -29,6 +30,8 @@ export async function getServerSideProps(context) {
 }
 
 export default function ProductDetail({ product }) {
+  const { data: session } = useSession();
+
   return (
     <div className="container mt-5 mb-5">
       <div className="mb-3">
@@ -75,19 +78,23 @@ export default function ProductDetail({ product }) {
 
               <div className="mt-4 d-flex gap-3 flex-wrap">
                 <button className="btn btn-primary btn-lg px-5 py-3 fw-bold rounded-pill shadow-sm flex-grow-1">Add to Cart</button>
-                <Link href={`/products/${product._id}/edit`} className="btn btn-outline-secondary btn-lg px-4 py-3 fw-bold rounded-pill shadow-sm">
-                  Edit
-                </Link>
-                <button 
-                  onClick={async () => {
-                    if (confirm('Are you sure you want to delete this product?')) {
-                      await fetch(`/api/products/${product._id}`, { method: 'DELETE' });
-                      window.location.href = '/products';
-                    }
-                  }}
-                  className="btn btn-outline-danger btn-lg px-4 py-3 fw-bold rounded-pill shadow-sm">
-                  Delete
-                </button>
+                {session && (
+                  <>
+                    <Link href={`/products/${product._id}/edit`} className="btn btn-outline-secondary btn-lg px-4 py-3 fw-bold rounded-pill shadow-sm">
+                      Edit
+                    </Link>
+                    <button 
+                      onClick={async () => {
+                        if (confirm('Are you sure you want to delete this product?')) {
+                          await fetch(`/api/products/${product._id}`, { method: 'DELETE' });
+                          window.location.href = '/products';
+                        }
+                      }}
+                      className="btn btn-outline-danger btn-lg px-4 py-3 fw-bold rounded-pill shadow-sm">
+                      Delete
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>

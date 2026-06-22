@@ -6,10 +6,21 @@ import SortDropdown from '@/components/SortDropdown';
 
 import connectDB from '@/lib/mongodb';
 import Product from '@/models/Product';
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "../api/auth/[...nextauth]";
 
-export async function getServerSideProps() {
+export async function getServerSideProps(context) {
   await connectDB();
-  const localProducts = await Product.find({}).sort({ createdAt: -1 }).lean();
+  
+  const session = await getServerSession(context.req, context.res, authOptions);
+  
+  let localProducts;
+  if (session) {
+    localProducts = await Product.find({}).sort({ createdAt: -1 }).lean();
+  } else {
+    // Unauthenticated: only fetch one row (4 products)
+    localProducts = await Product.find({}).sort({ createdAt: -1 }).limit(4).lean();
+  }
   
   const formattedLocal = localProducts.map(p => {
     p._id = p._id.toString();
@@ -22,6 +33,7 @@ export async function getServerSideProps() {
   return {
     props: {
       products: formattedLocal,
+      session,
     }
   };
 }

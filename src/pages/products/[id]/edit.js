@@ -2,8 +2,21 @@ import ProductForm from '@/components/ProductForm';
 import Link from 'next/link';
 import connectDB from '@/lib/mongodb';
 import Product from '@/models/Product';
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "../../api/auth/[...nextauth]";
 
 export async function getServerSideProps(context) {
+  const session = await getServerSession(context.req, context.res, authOptions);
+
+  if (!session) {
+    return {
+      redirect: {
+        destination: '/api/auth/signin',
+        permanent: false,
+      },
+    };
+  }
+
   const { id } = context.params;
   
   await connectDB();
@@ -20,7 +33,8 @@ export async function getServerSideProps(context) {
 
     return {
       props: {
-        product: productDoc
+        product: productDoc,
+        session
       }
     };
   } catch (error) {
