@@ -25,6 +25,11 @@ export default function Navbar() {
                 Products
               </Link>
             </li>
+            <li className="nav-item">
+              <Link href="/products/new" className="nav-link">
+                Create Product
+              </Link>
+            </li>
           </ul>
         </div>
       </div>

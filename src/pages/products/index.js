@@ -4,15 +4,25 @@ import SearchBar from '@/components/SearchBar';
 import FilterBar from '@/components/FilterBar';
 import SortDropdown from '@/components/SortDropdown';
 
-export async function getStaticProps() {  // SSG
-  const res = await fetch('https://dummyjson.com/products');
-  const data = await res.json();
+import connectDB from '@/lib/mongodb';
+import Product from '@/models/Product';
+
+export async function getServerSideProps() {
+  await connectDB();
+  const localProducts = await Product.find({}).sort({ createdAt: -1 }).lean();
+  
+  const formattedLocal = localProducts.map(p => {
+    p._id = p._id.toString();
+    if (p.createdAt) p.createdAt = p.createdAt.toISOString();
+    if (p.updatedAt) p.updatedAt = p.updatedAt.toISOString();
+    p.id = p._id; // Map so ProductCard works
+    return p;
+  });
 
   return {
     props: {
-      products: data.products,
-    },
-    // revalidate: 60,   // ISR
+      products: formattedLocal,
+    }
   };
 }
 

@@ -1,26 +1,41 @@
 import Link from 'next/link';
 
-export async function getStaticPaths() {
-  return {
-    paths: [],
-    fallback: 'blocking'
-  };
-}
+import connectDB from '@/lib/mongodb';
+import Product from '@/models/Product';
 
-export async function getStaticProps(context) {
+export async function getServerSideProps(context) {
   const { id } = context.params;
-  const res = await fetch(`https://dummyjson.com/products/${id}`);
-  const product = await res.json();
-  return {
-    props: {
-      product,
-    },
-  };
+
+  await connectDB();
+  try {
+    const productDoc = await Product.findById(id).lean();
+    if (!productDoc) {
+      return { notFound: true };
+    }
+    
+    productDoc._id = productDoc._id.toString();
+    if (productDoc.createdAt) productDoc.createdAt = productDoc.createdAt.toISOString();
+    if (productDoc.updatedAt) productDoc.updatedAt = productDoc.updatedAt.toISOString();
+    productDoc.id = productDoc._id; // Map _id to id for consistency
+    
+    return {
+      props: {
+        product: productDoc,
+      },
+    };
+  } catch (error) {
+    return { notFound: true };
+  }
 }
 
 export default function ProductDetail({ product }) {
   return (
     <div className="container mt-5 mb-5">
+      <div className="mb-3">
+        <Link href="/products" className="text-decoration-none text-secondary d-inline-flex align-items-center">
+          <span className="me-2">&larr;</span> Back to Products
+        </Link>
+      </div>
       <nav aria-label="breadcrumb" className="mb-4">
         <ol className="breadcrumb">
           <li className="breadcrumb-item"><Link href="/products" className="text-decoration-none">Products</Link></li>
@@ -58,8 +73,21 @@ export default function ProductDetail({ product }) {
                 </div>
               )}
 
-              <div className="mt-4 d-flex gap-3">
-                <button className="btn btn-primary btn-lg px-5 py-3 fw-bold rounded-pill w-100 shadow-sm">Add to Cart</button>
+              <div className="mt-4 d-flex gap-3 flex-wrap">
+                <button className="btn btn-primary btn-lg px-5 py-3 fw-bold rounded-pill shadow-sm flex-grow-1">Add to Cart</button>
+                <Link href={`/products/${product._id}/edit`} className="btn btn-outline-secondary btn-lg px-4 py-3 fw-bold rounded-pill shadow-sm">
+                  Edit
+                </Link>
+                <button 
+                  onClick={async () => {
+                    if (confirm('Are you sure you want to delete this product?')) {
+                      await fetch(`/api/products/${product._id}`, { method: 'DELETE' });
+                      window.location.href = '/products';
+                    }
+                  }}
+                  className="btn btn-outline-danger btn-lg px-4 py-3 fw-bold rounded-pill shadow-sm">
+                  Delete
+                </button>
               </div>
             </div>
           </div>
